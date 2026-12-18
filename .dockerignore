@@ -1,0 +1,9 @@
+node_modules
+.git
+data
+workspaces
+projects
+start.bat
+start.sh
+*.log
+.DS_Store

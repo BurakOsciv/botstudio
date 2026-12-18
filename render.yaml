@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: botstudio
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: botstudio-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: STORAGE_DIR
+        value: /data

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BotStudio — Local Discord Bot IDE & Host</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Projects Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <div class="brand-title">BotStudio</div>
+          <div class="brand-sub">Local Node.js Host</div>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="btnNewProject" class="btn btn-primary btn-full">+ New Bot</button>
+        <div class="sidebar-actions-row">
+          <button id="btnUploadFolder" class="btn btn-secondary">📁 Upload Folder</button>
+          <button id="btnUploadZip" class="btn btn-secondary">🗜️ ZIP</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">YOUR BOTS</div>
+      <div id="projectList" class="project-list"></div>
+
+      <div class="sidebar-footer">
+        <span id="wsIndicator" class="ws-dot offline"></span>
+        <span id="wsText">Connecting...</span>
+        <button id="btnRunnerConfig" class="btn btn-secondary btn-sm" title="Set remote runner URL" style="margin-left:auto">🌐</button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-area">
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state">
+        <div class="empty-card">
+          <div class="empty-icon">🤖</div>
+          <h1>Welcome to BotStudio</h1>
+          <p>Create a new Discord.js bot or upload an existing project folder from your desktop. Bots stay active in the background even after you close this tab.</p>
+          <div class="empty-buttons">
+            <button id="emptyNewBtn" class="btn btn-primary">+ Create Starter Bot</button>
+            <button id="emptyUploadBtn" class="btn btn-secondary">📁 Upload Desktop Folder</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Project View -->
+      <div id="workspaceView" class="workspace hidden">
+        <!-- Top Control Bar -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <h2 id="activeProjectName">Bot Name</h2>
+            <span id="statusBadge" class="status-badge stopped">● Stopped</span>
+            <span id="runtimeMeta" class="runtime-meta"></span>
+          </div>
+          <div class="topbar-controls">
+            <button id="btnInstall" class="btn btn-secondary" title="Run npm install">📦 npm install</button>
+            <button id="btnRun" class="btn btn-success">▶ Run</button>
+            <button id="btnRestart" class="btn btn-warning hidden">↻ Restart</button>
+            <button id="btnStop" class="btn btn-danger hidden">■ Stop</button>
+          </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="main-tabs">
+          <button class="main-tab active" data-view="files">Files & Code</button>
+          <button class="main-tab" data-view="env">Env Vars</button>
+          <button class="main-tab" data-view="settings">Settings</button>
+        </div>
+
+        <!-- View: Files & Code -->
+        <div id="viewFiles" class="view-panel active">
+          <div class="ide-split">
+            <!-- File Explorer -->
+            <section class="explorer">
+              <div class="explorer-header">
+                <span>EXPLORER</span>
+                <div class="explorer-tools">
+                  <button id="btnNewFile" title="New File">+📄</button>
+                  <button id="btnNewFolder" title="New Folder">+📁</button>
+                  <button id="btnUploadIntoProject" title="Upload Folder/Files into Project">⬆</button>
+                  <button id="btnRefreshTree" title="Refresh">↻</button>
+                </div>
+              </div>
+              <div id="fileTree" class="file-tree"></div>
+            </section>
+
+            <!-- Code Editor + Console Stack -->
+            <section class="editor-console-stack">
+              <!-- Code Editor -->
+              <div class="editor-pane">
+                <div class="editor-header">
+                  <div id="openTabs" class="open-tabs"></div>
+                  <div class="editor-actions">
+                    <span id="saveHint" class="save-hint"></span>
+                    <button id="btnSaveFile" class="btn btn-primary btn-sm" disabled>Save (Ctrl+S)</button>
+                  </div>
+                </div>
+                <div id="noFileOpen" class="no-file-open">
+                  Select a file from the explorer to edit, or press <strong>Run</strong> to start your bot.
+                </div>
+                <textarea id="codeEditor" class="code-editor hidden" spellcheck="false"></textarea>
+              </div>
+
+              <!-- Live Console -->
+              <div class="console-pane">
+                <div class="console-header">
+                  <div class="console-title">
+                    <span>TERMINAL / LIVE LOGS</span>
+                  </div>
+                  <div class="console-actions">
+                    <label class="checkbox-inline">
+                      <input type="checkbox" id="chkAutoScroll" checked /> Auto-scroll
+                    </label>
+                    <button id="btnClearLogs" class="btn btn-secondary btn-sm">Clear</button>
+                  </div>
+                </div>
+                <div id="consoleOutput" class="console-output"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- View: Environment Variables -->
+        <div id="viewEnv" class="view-panel">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <div>
+                <h3>Environment Variables</h3>
+                <p>Stored safely in the local SQLite database and injected into <code>process.env</code> when your bot runs.</p>
+              </div>
+              <div class="panel-card-actions">
+                <button id="btnAddEnvRow" class="btn btn-secondary">+ Add Variable</button>
+                <button id="btnSaveEnv" class="btn btn-primary">Save Variables</button>
+              </div>
+            </div>
+            <div id="envRows" class="env-rows"></div>
+          </div>
+        </div>
+
+        <!-- View: Settings -->
+        <div id="viewSettings" class="view-panel">
+          <div class="panel-card">
+            <h3>Project Settings</h3>
+            <div class="form-group">
+              <label for="setProjectName">Project Name</label>
+              <input id="setProjectName" type="text" class="input" />
+            </div>
+            <div class="form-group">
+              <label for="setEntryFile">Entry File (relative path)</label>
+              <input id="setEntryFile" type="text" class="input" placeholder="index.js" />
+            </div>
+            <div class="form-group">
+              <label class="checkbox-inline">
+                <input id="setAutoRestart" type="checkbox" />
+                Auto-restart bot if it crashes unexpectedly
+              </label>
+            </div>
+            <div class="settings-actions">
+              <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+              <button id="btnDeleteProject" class="btn btn-danger">Delete Project</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden File Inputs for Folder / ZIP Uploads -->
+  <input id="inputFolderUpload" type="file" webkitdirectory directory multiple class="hidden" />
+  <input id="inputProjectFolderUpload" type="file" webkitdirectory directory multiple class="hidden" />
+  <input id="inputZipUpload" type="file" accept=".zip" class="hidden" />
+
+  <!-- Simple Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="modalTitle">Modal</h3>
+      <p id="modalDesc" class="modal-desc"></p>
+      <input id="modalInput" type="text" class="input" />
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn btn-secondary">Cancel</button>
+        <button id="modalConfirm" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
